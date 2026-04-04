@@ -10,7 +10,7 @@ func TestRun_InvalidFlags(t *testing.T) {
 		args []string
 		want int
 	}{
-		{"invalid config", []string{"--all", "--config", "/dev/null/bad"}, exitError},
+		{"invalid config", []string{"--config", "/dev/null/bad"}, exitError},
 	}
 
 	for _, tt := range tests {

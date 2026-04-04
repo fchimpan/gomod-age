@@ -11,14 +11,11 @@ go install github.com/fchimpan/gomod-age@latest
 ## Usage
 
 ```bash
-# Check dependencies changed from the base branch (default)
+# Check all dependencies (default)
 gomod-age
 
-# Specify base branch
+# Only check dependencies changed from a base branch
 gomod-age -base origin/main
-
-# Check all dependencies
-gomod-age -all
 
 # Custom threshold (default: 3d)
 gomod-age -age 7d
@@ -36,8 +33,7 @@ Exit codes: `0` pass, `1` violations found, `2` tool error.
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `-base` | auto-detect | Git ref to diff `go.mod` against |
-| `-all` | `false` | Check all dependencies |
+| `-base` | | Git ref to diff `go.mod` against (omit to check all) |
 | `-age` | `3d` | Minimum release age (`3d`, `72h`) |
 | `-indirect` | `false` | Include indirect dependencies |
 | `-ignore` | | Comma-separated glob patterns (same syntax as `GOPRIVATE`) |

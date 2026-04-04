@@ -36,7 +36,6 @@ func run(args []string) int {
 		concurrency     int
 		configPath      string
 		baseRef         string
-		all             bool
 	)
 
 	fs.StringVar(&configPath, "config", ".gomod-age.yaml", "path to config file")
@@ -46,7 +45,6 @@ func run(args []string) int {
 	fs.BoolVar(&jsonOutput, "json", false, "output in JSON format")
 	fs.IntVar(&concurrency, "concurrency", 0, "number of concurrent proxy queries")
 	fs.StringVar(&baseRef, "base", "", "git ref to compare go.mod against (e.g., main, HEAD~1)")
-	fs.BoolVar(&all, "all", false, "check all dependencies (not just changed ones)")
 
 	if err := fs.Parse(args); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
@@ -73,29 +71,9 @@ func run(args []string) int {
 		}
 	}
 
-	// Determine mode: diff (default) or all
-	if !all && baseRef == "" {
-		// Default: try to use "main" as base ref, fall back to --all
-		baseRef = detectDefaultBase()
-		if baseRef == "" {
-			all = true
-		}
-	}
-
 	var modules []resolver.Module
 
-	if all {
-		// Full audit mode
-		resolved, err := resolver.Resolve(cfg.IncludeIndirect)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-			return exitError
-		}
-		for _, w := range resolved.Warnings {
-			fmt.Fprintf(os.Stderr, "Warning: %s\n", w)
-		}
-		modules = resolved.Modules
-	} else {
+	if baseRef != "" {
 		// Diff mode: only check changed dependencies
 		changes, err := diff.FromBaseRef(baseRef)
 		if err != nil {
@@ -127,6 +105,17 @@ func run(args []string) int {
 				modules = append(modules, m)
 			}
 		}
+	} else {
+		// Default: check all dependencies
+		resolved, err := resolver.Resolve(cfg.IncludeIndirect)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			return exitError
+		}
+		for _, w := range resolved.Warnings {
+			fmt.Fprintf(os.Stderr, "Warning: %s\n", w)
+		}
+		modules = resolved.Modules
 	}
 
 	if len(modules) == 0 {
@@ -165,14 +154,4 @@ func run(args []string) int {
 		return exitViolation
 	}
 	return exitOK
-}
-
-// detectDefaultBase tries common default branch names.
-func detectDefaultBase() string {
-	for _, ref := range []string{"origin/main", "origin/master", "main", "master"} {
-		if diff.RefExists(ref) {
-			return ref
-		}
-	}
-	return ""
 }
