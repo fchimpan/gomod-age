@@ -10,7 +10,6 @@ func TestRun_InvalidFlags(t *testing.T) {
 		args []string
 		want int
 	}{
-		{"invalid format", []string{"--all", "--format", "xml"}, exitError},
 		{"invalid config", []string{"--all", "--config", "/dev/null/bad"}, exitError},
 	}
 

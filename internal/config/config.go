@@ -26,7 +26,7 @@ type Config struct {
 	MinAgeRaw       string        `yaml:"min-age,omitempty"`
 	IncludeIndirect bool          `yaml:"include-indirect,omitempty"`
 	Ignore          []string      `yaml:"ignore,omitempty"`
-	Format          string        `yaml:"format,omitempty"`
+	JSON            bool          `yaml:"json,omitempty"`
 	Concurrency     int           `yaml:"concurrency,omitempty"`
 	Allow           []AllowEntry  `yaml:"allow,omitempty"`
 }
@@ -70,14 +70,14 @@ func (c *Config) IsAllowed(module, version string) bool {
 
 // MergeFlags overrides config values with non-zero flag values.
 // Flags take priority over the config file.
-func (c *Config) MergeFlags(minAge, format, ignore string, includeIndirect bool, concurrency int) {
+func (c *Config) MergeFlags(minAge string, jsonOutput bool, ignore string, includeIndirect bool, concurrency int) {
 	if minAge != "" {
 		if d, err := parseDuration(minAge); err == nil {
 			c.MinAge = d
 		}
 	}
-	if format != "" {
-		c.Format = format
+	if jsonOutput {
+		c.JSON = true
 	}
 	if ignore != "" {
 		c.Ignore = nil
@@ -99,9 +99,6 @@ func (c *Config) MergeFlags(minAge, format, ignore string, includeIndirect bool,
 func (c *Config) ApplyDefaults() {
 	if c.MinAge == 0 {
 		c.MinAge = 3 * 24 * time.Hour
-	}
-	if c.Format == "" {
-		c.Format = "text"
 	}
 	if c.Concurrency <= 0 {
 		c.Concurrency = 10

@@ -24,7 +24,7 @@ gomod-age --all
 gomod-age --min-age 7d
 
 # JSON output
-gomod-age --format json
+gomod-age --json
 ```
 
 Exit codes: `0` pass, `1` violations found, `2` tool error.
@@ -38,7 +38,7 @@ Exit codes: `0` pass, `1` violations found, `2` tool error.
 | `--min-age` | `3d` | Minimum release age (`3d`, `72h`) |
 | `--include-indirect` | `false` | Include indirect dependencies |
 | `--ignore` | | Comma-separated glob patterns (same syntax as `GOPRIVATE`) |
-| `--format` | `text` | `text` or `json` |
+| `--json` | `false` | Output in JSON format |
 | `--config` | `.gomod-age.yaml` | Config file path |
 
 `GOPRIVATE` is automatically added to the ignore list. `GOPROXY` is respected.

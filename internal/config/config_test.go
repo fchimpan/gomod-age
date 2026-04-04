@@ -15,7 +15,7 @@ min-age: 7d
 include-indirect: true
 ignore:
   - "github.com/my-org/*"
-format: json
+json: true
 concurrency: 5
 allow:
   - module: github.com/new-lib/foo
@@ -40,8 +40,8 @@ allow:
 	if len(cfg.Ignore) != 1 || cfg.Ignore[0] != "github.com/my-org/*" {
 		t.Errorf("Ignore = %v, want [github.com/my-org/*]", cfg.Ignore)
 	}
-	if cfg.Format != "json" {
-		t.Errorf("Format = %q, want json", cfg.Format)
+	if !cfg.JSON {
+		t.Error("JSON should be true")
 	}
 	if cfg.Concurrency != 5 {
 		t.Errorf("Concurrency = %d, want 5", cfg.Concurrency)
@@ -65,7 +65,6 @@ func TestLoadFile_NotFound(t *testing.T) {
 	if err != nil {
 		t.Fatalf("missing file should not error: %v", err)
 	}
-	// Should return zero-value config
 	if cfg.MinAge != 0 {
 		t.Errorf("MinAge = %v, want 0", cfg.MinAge)
 	}
@@ -107,7 +106,7 @@ func TestIsAllowed(t *testing.T) {
 		want    bool
 	}{
 		{"github.com/foo/bar", "v1.0.0", true},
-		{"github.com/foo/bar", "v1.0.1", false}, // different version
+		{"github.com/foo/bar", "v1.0.1", false},
 		{"github.com/baz/qux", "v2.1.0", true},
 		{"github.com/unknown/mod", "v1.0.0", false},
 	}
@@ -125,17 +124,16 @@ func TestIsAllowed(t *testing.T) {
 func TestMergeFlags(t *testing.T) {
 	cfg := &Config{
 		MinAge:      3 * 24 * time.Hour,
-		Format:      "text",
 		Concurrency: 10,
 	}
 
-	cfg.MergeFlags("7d", "json", "github.com/skip/*", true, 20)
+	cfg.MergeFlags("7d", true, "github.com/skip/*", true, 20)
 
 	if cfg.MinAge != 7*24*time.Hour {
 		t.Errorf("MinAge = %v, want 7d", cfg.MinAge)
 	}
-	if cfg.Format != "json" {
-		t.Errorf("Format = %q, want json", cfg.Format)
+	if !cfg.JSON {
+		t.Error("JSON should be true")
 	}
 	if !cfg.IncludeIndirect {
 		t.Error("IncludeIndirect should be true")
@@ -151,19 +149,18 @@ func TestMergeFlags(t *testing.T) {
 func TestMergeFlags_DefaultsPreserved(t *testing.T) {
 	cfg := &Config{
 		MinAge:      7 * 24 * time.Hour,
-		Format:      "json",
+		JSON:        true,
 		Concurrency: 5,
 		Ignore:      []string{"github.com/existing/*"},
 	}
 
-	// Empty flag values should not override config
-	cfg.MergeFlags("", "", "", false, 0)
+	cfg.MergeFlags("", false, "", false, 0)
 
 	if cfg.MinAge != 7*24*time.Hour {
 		t.Errorf("MinAge should be preserved: %v", cfg.MinAge)
 	}
-	if cfg.Format != "json" {
-		t.Errorf("Format should be preserved: %q", cfg.Format)
+	if !cfg.JSON {
+		t.Error("JSON should be preserved")
 	}
 	if cfg.Concurrency != 5 {
 		t.Errorf("Concurrency should be preserved: %d", cfg.Concurrency)

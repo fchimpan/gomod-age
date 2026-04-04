@@ -32,7 +32,7 @@ func run(args []string) int {
 		minAgeStr       string
 		includeIndirect bool
 		ignoreStr       string
-		format          string
+		jsonOutput      bool
 		concurrency     int
 		configPath      string
 		baseRef         string
@@ -43,7 +43,7 @@ func run(args []string) int {
 	fs.StringVar(&minAgeStr, "min-age", "", "minimum release age (e.g., 3d, 72h)")
 	fs.BoolVar(&includeIndirect, "include-indirect", false, "include indirect dependencies")
 	fs.StringVar(&ignoreStr, "ignore", "", "comma-separated module patterns to ignore (GOPRIVATE-style)")
-	fs.StringVar(&format, "format", "", "output format: text, json")
+	fs.BoolVar(&jsonOutput, "json", false, "output in JSON format")
 	fs.IntVar(&concurrency, "concurrency", 0, "number of concurrent proxy queries")
 	fs.StringVar(&baseRef, "base", "", "git ref to compare go.mod against (e.g., main, HEAD~1)")
 	fs.BoolVar(&all, "all", false, "check all dependencies (not just changed ones)")
@@ -61,13 +61,8 @@ func run(args []string) int {
 	}
 
 	// Flags override config file
-	cfg.MergeFlags(minAgeStr, format, ignoreStr, includeIndirect, concurrency)
+	cfg.MergeFlags(minAgeStr, jsonOutput, ignoreStr, includeIndirect, concurrency)
 	cfg.ApplyDefaults()
-
-	if cfg.Format != "text" && cfg.Format != "json" {
-		fmt.Fprintf(os.Stderr, "Error: invalid format %q (must be text or json)\n", cfg.Format)
-		return exitError
-	}
 
 	// Auto-add GOPRIVATE patterns to ignore list
 	if goprivate := os.Getenv("GOPRIVATE"); goprivate != "" {
@@ -153,13 +148,12 @@ func run(args []string) int {
 	}
 
 	// Report results
-	switch cfg.Format {
-	case "json":
+	if cfg.JSON {
 		if err := reporter.ReportJSON(os.Stdout, results); err != nil {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 			return exitError
 		}
-	default:
+	} else {
 		reporter.ReportText(os.Stdout, results)
 	}
 
