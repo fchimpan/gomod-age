@@ -25,9 +25,20 @@ gomod-age -indirect
 
 # JSON output
 gomod-age -json
+
+# Ignore specific modules
+gomod-age -ignore "github.com/my-org/*"
 ```
 
-Exit codes: `0` pass, `1` violations found, `2` tool error.
+### Exit codes
+
+| Code | Meaning |
+|------|---------|
+| `0` | All dependencies pass (or no changes detected in diff mode) |
+| `1` | One or more violations found |
+| `2` | Tool error (invalid flags, proxy errors, network failure, etc.) |
+
+Proxy errors always exit `2`, even if some modules have violations.
 
 ## Flags
 
@@ -36,11 +47,12 @@ Exit codes: `0` pass, `1` violations found, `2` tool error.
 | `-base` | | Git ref to diff `go.mod` against (omit to check all) |
 | `-age` | `3d` | Minimum release age (`3d`, `72h`) |
 | `-indirect` | `false` | Include indirect dependencies |
-| `-ignore` | | Comma-separated glob patterns (same syntax as `GOPRIVATE`) |
+| `-ignore` | | Comma-separated glob patterns (same syntax as `GOPRIVATE`). Appended to config file ignore list. |
 | `-json` | `false` | Output in JSON format |
 | `-config` | `.gomod-age.yaml` | Config file path |
+| `-concurrency` | `10` | Number of concurrent proxy queries |
 
-`GOPRIVATE` is automatically added to the ignore list. `GOPROXY` is respected.
+`GOPRIVATE` is automatically added to the ignore list. `GOPROXY` fallback chain is respected (comma = 404/410 fallthrough, pipe = any error fallthrough).
 
 ## Config file
 
@@ -48,6 +60,7 @@ Exit codes: `0` pass, `1` violations found, `2` tool error.
 
 ```yaml
 age: 7d
+indirect: true
 ignore:
   - "github.com/my-org/*"
 allow:
@@ -55,6 +68,8 @@ allow:
     version: v1.2.0
     reason: "reviewed in PR #42"
 ```
+
+The `-ignore` flag appends to this list (does not replace it).
 
 Allow entries match exact module@version. When the version changes, the age check applies again.
 
