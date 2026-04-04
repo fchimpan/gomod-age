@@ -70,17 +70,19 @@ func (c *Config) IsAllowed(module, version string) bool {
 
 // MergeFlags overrides config values with non-zero flag values.
 // Flags take priority over the config file.
-func (c *Config) MergeFlags(minAge string, jsonOutput bool, ignore string, includeIndirect bool, concurrency int) {
+// The -ignore flag appends to the config file's ignore list.
+func (c *Config) MergeFlags(minAge string, jsonOutput bool, ignore string, includeIndirect bool, concurrency int) error {
 	if minAge != "" {
-		if d, err := parseDuration(minAge); err == nil {
-			c.MinAge = d
+		d, err := parseDuration(minAge)
+		if err != nil {
+			return fmt.Errorf("invalid -age value %q: %w", minAge, err)
 		}
+		c.MinAge = d
 	}
 	if jsonOutput {
 		c.JSON = true
 	}
 	if ignore != "" {
-		c.Ignore = nil
 		for _, p := range strings.Split(ignore, ",") {
 			if trimmed := strings.TrimSpace(p); trimmed != "" {
 				c.Ignore = append(c.Ignore, trimmed)
@@ -93,6 +95,7 @@ func (c *Config) MergeFlags(minAge string, jsonOutput bool, ignore string, inclu
 	if concurrency > 0 {
 		c.Concurrency = concurrency
 	}
+	return nil
 }
 
 // ApplyDefaults fills in zero values with sensible defaults.

@@ -127,7 +127,9 @@ func TestMergeFlags(t *testing.T) {
 		Concurrency: 10,
 	}
 
-	cfg.MergeFlags("7d", true, "github.com/skip/*", true, 20)
+	if err := cfg.MergeFlags("7d", true, "github.com/skip/*", true, 20); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
 
 	if cfg.MinAge != 7*24*time.Hour {
 		t.Errorf("MinAge = %v, want 7d", cfg.MinAge)
@@ -146,6 +148,34 @@ func TestMergeFlags(t *testing.T) {
 	}
 }
 
+func TestMergeFlags_InvalidAge(t *testing.T) {
+	cfg := &Config{}
+	err := cfg.MergeFlags("bogus", false, "", false, 0)
+	if err == nil {
+		t.Fatal("expected error for invalid age")
+	}
+}
+
+func TestMergeFlags_IgnoreAppends(t *testing.T) {
+	cfg := &Config{
+		Ignore: []string{"github.com/existing/*"},
+	}
+
+	if err := cfg.MergeFlags("", false, "github.com/new/*", false, 0); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if len(cfg.Ignore) != 2 {
+		t.Fatalf("Ignore = %v, want 2 entries", cfg.Ignore)
+	}
+	if cfg.Ignore[0] != "github.com/existing/*" {
+		t.Errorf("Ignore[0] = %q, want github.com/existing/*", cfg.Ignore[0])
+	}
+	if cfg.Ignore[1] != "github.com/new/*" {
+		t.Errorf("Ignore[1] = %q, want github.com/new/*", cfg.Ignore[1])
+	}
+}
+
 func TestMergeFlags_DefaultsPreserved(t *testing.T) {
 	cfg := &Config{
 		MinAge:      7 * 24 * time.Hour,
@@ -154,7 +184,9 @@ func TestMergeFlags_DefaultsPreserved(t *testing.T) {
 		Ignore:      []string{"github.com/existing/*"},
 	}
 
-	cfg.MergeFlags("", false, "", false, 0)
+	if err := cfg.MergeFlags("", false, "", false, 0); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
 
 	if cfg.MinAge != 7*24*time.Hour {
 		t.Errorf("MinAge should be preserved: %v", cfg.MinAge)

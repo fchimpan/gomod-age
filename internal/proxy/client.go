@@ -53,18 +53,6 @@ func NewClient(opts ...Option) *Client {
 	return c
 }
 
-// ResolveBaseURL returns the first usable proxy URL from GOPROXY.
-// Kept for backward compatibility with tests.
-func ResolveBaseURL() string {
-	entries := parseGOPROXY(os.Getenv("GOPROXY"))
-	for _, e := range entries {
-		if !e.isDirect && e.url != "" {
-			return e.url
-		}
-	}
-	return "https://proxy.golang.org"
-}
-
 type versionInfo struct {
 	Version string    `json:"Version"`
 	Time    time.Time `json:"Time"`
@@ -152,6 +140,10 @@ func (c *Client) queryProxy(ctx context.Context, baseURL, encodedPath, encodedVe
 	var info versionInfo
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
 		return time.Time{}, fmt.Errorf("decoding response from %s: %w", baseURL, err)
+	}
+
+	if info.Time.IsZero() {
+		return time.Time{}, fmt.Errorf("proxy %s returned no publish time for %s@%s", baseURL, modulePath, version)
 	}
 
 	return info.Time, nil

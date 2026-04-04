@@ -205,28 +205,3 @@ func TestClient_FallbackChain_AllFail(t *testing.T) {
 	}
 }
 
-func TestResolveBaseURL(t *testing.T) {
-	tests := []struct {
-		name     string
-		goproxy  string
-		wantBase string
-	}{
-		{"empty uses default", "", "https://proxy.golang.org"},
-		{"custom proxy", "https://myproxy.example.com", "https://myproxy.example.com"},
-		{"comma-separated takes first", "https://first.example.com,https://second.example.com", "https://first.example.com"},
-		{"skips direct", "direct,https://fallback.example.com", "https://fallback.example.com"},
-		{"skips off", "off", "https://proxy.golang.org"},
-		{"pipe-separated", "https://first.example.com|direct", "https://first.example.com"},
-		{"trailing slash stripped", "https://myproxy.example.com/", "https://myproxy.example.com"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv("GOPROXY", tt.goproxy)
-			got := proxy.ResolveBaseURL()
-			if got != tt.wantBase {
-				t.Errorf("ResolveBaseURL() = %q, want %q", got, tt.wantBase)
-			}
-		})
-	}
-}

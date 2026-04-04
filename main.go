@@ -59,7 +59,10 @@ func run(args []string) int {
 	}
 
 	// Flags override config file
-	cfg.MergeFlags(minAgeStr, jsonOutput, ignoreStr, includeIndirect, concurrency)
+	if err := cfg.MergeFlags(minAgeStr, jsonOutput, ignoreStr, includeIndirect, concurrency); err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		return exitError
+	}
 	cfg.ApplyDefaults()
 
 	// Auto-add GOPRIVATE patterns to ignore list
@@ -146,8 +149,7 @@ func run(args []string) int {
 		reporter.ReportText(os.Stdout, results)
 	}
 
-	// Proxy errors should cause exit 2 (tool error), not silent pass
-	if len(results.Errors) > 0 && len(results.Violations) == 0 {
+	if len(results.Errors) > 0 {
 		return exitError
 	}
 	if len(results.Violations) > 0 {

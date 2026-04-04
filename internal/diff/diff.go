@@ -9,20 +9,19 @@ import (
 	"strings"
 )
 
-// ChangeType describes how a module dependency changed.
-type ChangeType int
+type changeType int
 
 const (
-	ChangeAdded   ChangeType = iota // New dependency
-	ChangeUpdated                   // Version changed
+	changeAdded   changeType = iota
+	changeUpdated
 )
 
 // Change represents a single module change between base and current go.mod.
 type Change struct {
 	Module     string
-	OldVersion string // Empty for newly added
+	OldVersion string
 	NewVersion string
-	Type       ChangeType
+	typ        changeType
 }
 
 // FromBaseRef compares the go.mod at the given git ref with the current go.mod
@@ -76,27 +75,31 @@ func readCurrentGoMod() (string, error) {
 	return string(data), nil
 }
 
-// parseGoMod extracts require directives from go.mod content.
+// parseGoMod extracts require and replace directives from go.mod content.
 // Returns a map of module path -> version.
+// For replace directives, the replacement version is tracked under the original module path.
 func parseGoMod(content string) map[string]string {
 	mods := make(map[string]string)
 	lines := strings.Split(content, "\n")
 
-	inRequireBlock := false
+	blockType := "" // "require" or "replace"
 	for _, line := range lines {
 		line = strings.TrimSpace(line)
 
-		if strings.HasPrefix(line, "require (") || line == "require (" {
-			inRequireBlock = true
+		if strings.HasPrefix(line, "require (") {
+			blockType = "require"
 			continue
 		}
-		if inRequireBlock && line == ")" {
-			inRequireBlock = false
+		if strings.HasPrefix(line, "replace (") {
+			blockType = "replace"
+			continue
+		}
+		if blockType != "" && line == ")" {
+			blockType = ""
 			continue
 		}
 
-		if inRequireBlock {
-			// Inside require block: "module/path v1.2.3 // indirect"
+		if blockType == "require" {
 			parts := strings.Fields(line)
 			if len(parts) >= 2 {
 				mods[parts[0]] = parts[1]
@@ -104,22 +107,49 @@ func parseGoMod(content string) map[string]string {
 			continue
 		}
 
-		// Single-line require: "require module/path v1.2.3"
+		if blockType == "replace" {
+			parseReplaceLine(line, mods)
+			continue
+		}
+
+		// Single-line require
 		if rest, ok := strings.CutPrefix(line, "require "); ok {
 			parts := strings.Fields(rest)
 			if len(parts) >= 2 {
 				mods[parts[0]] = parts[1]
 			}
 		}
+
+		// Single-line replace
+		if rest, ok := strings.CutPrefix(line, "replace "); ok {
+			parseReplaceLine(rest, mods)
+		}
 	}
 
 	return mods
 }
 
-// RefExists checks if a git ref exists in the current repository.
-func RefExists(ref string) bool {
-	cmd := exec.Command("git", "rev-parse", "--verify", "--quiet", ref)
-	return cmd.Run() == nil
+// parseReplaceLine parses a replace directive line and updates the module map.
+// Format: "old/path [v1.0.0] => new/path v2.0.0" or "old/path => ./local"
+func parseReplaceLine(line string, mods map[string]string) {
+	parts := strings.Fields(line)
+	arrowIdx := -1
+	for i, p := range parts {
+		if p == "=>" {
+			arrowIdx = i
+			break
+		}
+	}
+	if arrowIdx < 0 || arrowIdx+1 >= len(parts) {
+		return
+	}
+
+	originalMod := parts[0]
+	// After "=>": new module path and optionally version
+	if arrowIdx+2 < len(parts) {
+		// "old => new version" — track the replacement version under the original module
+		mods[originalMod+":replace"] = parts[arrowIdx+1] + "@" + parts[arrowIdx+2]
+	}
 }
 
 // changedModules compares base and current module maps and returns changes.
@@ -133,14 +163,14 @@ func changedModules(base, current map[string]string) []Change {
 			changes = append(changes, Change{
 				Module:     mod,
 				NewVersion: newVer,
-				Type:       ChangeAdded,
+				typ:       changeAdded,
 			})
 		} else if oldVer != newVer {
 			changes = append(changes, Change{
 				Module:     mod,
 				OldVersion: oldVer,
 				NewVersion: newVer,
-				Type:       ChangeUpdated,
+				typ:       changeUpdated,
 			})
 		}
 	}

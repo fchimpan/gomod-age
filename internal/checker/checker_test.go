@@ -2,6 +2,7 @@ package checker_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -276,12 +277,11 @@ func TestCheck_AllowList_DifferentVersion(t *testing.T) {
 	}
 }
 
-func TestCheck_ZeroPublishTime(t *testing.T) {
+func TestCheck_ProxyError(t *testing.T) {
 	now := time.Date(2024, 6, 10, 0, 0, 0, 0, time.UTC)
 	proxy := &mockProxy{
-		times: map[string]time.Time{
-			// zero time (proxy returned no Time field)
-			"buf.build/gen/go/example/mod@v1.0.0": {},
+		errs: map[string]error{
+			"buf.build/gen/go/example/mod@v1.0.0": fmt.Errorf("proxy returned no publish time"),
 		},
 	}
 

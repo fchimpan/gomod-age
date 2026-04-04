@@ -78,10 +78,6 @@ func Check(ctx context.Context, modules []resolver.Module, proxy ProxyClient, cf
 	if now.IsZero() {
 		now = time.Now()
 	}
-	if cfg.Concurrency <= 0 {
-		cfg.Concurrency = 10
-	}
-
 	type indexedResult struct {
 		index  int
 		result ModuleResult
@@ -132,12 +128,6 @@ func Check(ctx context.Context, modules []resolver.Module, proxy ProxyClient, cf
 			publishTime, err := proxy.GetVersionTime(ctx, checkPath, checkVersion)
 			if err != nil {
 				mr.Reason = fmt.Sprintf("proxy error: %v", err)
-				results[i] = indexedResult{index: i, result: mr, kind: "error"}
-				return
-			}
-
-			if publishTime.IsZero() {
-				mr.Reason = fmt.Sprintf("proxy returned no publish time for %s@%s", checkPath, checkVersion)
 				results[i] = indexedResult{index: i, result: mr, kind: "error"}
 				return
 			}
