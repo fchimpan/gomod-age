@@ -19,14 +19,10 @@ func TestClient_GetVersionTime(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
-		resp := struct {
+		json.NewEncoder(w).Encode(struct {
 			Version string    `json:"Version"`
 			Time    time.Time `json:"Time"`
-		}{
-			Version: "v1.2.3",
-			Time:    publishTime,
-		}
-		json.NewEncoder(w).Encode(resp)
+		}{Version: "v1.2.3", Time: publishTime})
 	}))
 	defer server.Close()
 
@@ -54,25 +50,19 @@ func TestClient_GetVersionTime_NotFound(t *testing.T) {
 }
 
 func TestClient_GetVersionTime_UpperCaseModule(t *testing.T) {
-	// Go proxy protocol requires uppercase letters to be escaped as !lowercase
 	publishTime := time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC)
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// "GitHub" -> "!git!hub" in module path encoding
 		expected := "/github.com/!my!org/mod/@v/v1.0.0.info"
 		if r.URL.Path != expected {
 			t.Errorf("got path %q, want %q", r.URL.Path, expected)
 			http.NotFound(w, r)
 			return
 		}
-		resp := struct {
+		json.NewEncoder(w).Encode(struct {
 			Version string    `json:"Version"`
 			Time    time.Time `json:"Time"`
-		}{
-			Version: "v1.0.0",
-			Time:    publishTime,
-		}
-		json.NewEncoder(w).Encode(resp)
+		}{Version: "v1.0.0", Time: publishTime})
 	}))
 	defer server.Close()
 
@@ -83,6 +73,135 @@ func TestClient_GetVersionTime_UpperCaseModule(t *testing.T) {
 	}
 	if !got.Equal(publishTime) {
 		t.Errorf("got %v, want %v", got, publishTime)
+	}
+}
+
+func TestClient_GetVersionTime_ContextCanceled(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(5 * time.Second)
+	}))
+	defer server.Close()
+
+	client := proxy.NewClient(proxy.WithBaseURL(server.URL))
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	_, err := client.GetVersionTime(ctx, "github.com/example/mod", "v1.0.0")
+	if err == nil {
+		t.Fatal("expected error for canceled context")
+	}
+}
+
+func TestClient_FallbackChain_CommaOn404(t *testing.T) {
+	// First proxy returns 404, second has the module
+	publishTime := time.Date(2024, 3, 1, 0, 0, 0, 0, time.UTC)
+
+	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.NotFound(w, r)
+	}))
+	defer first.Close()
+
+	second := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(struct {
+			Version string    `json:"Version"`
+			Time    time.Time `json:"Time"`
+		}{Version: "v1.0.0", Time: publishTime})
+	}))
+	defer second.Close()
+
+	t.Setenv("GOPROXY", first.URL+","+second.URL)
+	client := proxy.NewClient()
+	got, err := client.GetVersionTime(context.Background(), "github.com/example/mod", "v1.0.0")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !got.Equal(publishTime) {
+		t.Errorf("got %v, want %v", got, publishTime)
+	}
+}
+
+func TestClient_FallbackChain_CommaStopsOn500(t *testing.T) {
+	// Comma separator: 500 should NOT fall through
+	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer first.Close()
+
+	second := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("second proxy should not be called with comma separator on 500")
+	}))
+	defer second.Close()
+
+	t.Setenv("GOPROXY", first.URL+","+second.URL)
+	client := proxy.NewClient()
+	_, err := client.GetVersionTime(context.Background(), "github.com/example/mod", "v1.0.0")
+	if err == nil {
+		t.Fatal("expected error for 500 response")
+	}
+}
+
+func TestClient_FallbackChain_PipeFallsThrough(t *testing.T) {
+	// Pipe separator: any error falls through
+	publishTime := time.Date(2024, 3, 1, 0, 0, 0, 0, time.UTC)
+
+	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer first.Close()
+
+	second := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(struct {
+			Version string    `json:"Version"`
+			Time    time.Time `json:"Time"`
+		}{Version: "v1.0.0", Time: publishTime})
+	}))
+	defer second.Close()
+
+	t.Setenv("GOPROXY", first.URL+"|"+second.URL)
+	client := proxy.NewClient()
+	got, err := client.GetVersionTime(context.Background(), "github.com/example/mod", "v1.0.0")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !got.Equal(publishTime) {
+		t.Errorf("got %v, want %v", got, publishTime)
+	}
+}
+
+func TestClient_FallbackChain_DirectSkipped(t *testing.T) {
+	// "direct" entry should be skipped, fall through to next
+	publishTime := time.Date(2024, 3, 1, 0, 0, 0, 0, time.UTC)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(struct {
+			Version string    `json:"Version"`
+			Time    time.Time `json:"Time"`
+		}{Version: "v1.0.0", Time: publishTime})
+	}))
+	defer server.Close()
+
+	t.Setenv("GOPROXY", "direct,"+server.URL)
+	client := proxy.NewClient()
+	got, err := client.GetVersionTime(context.Background(), "github.com/example/mod", "v1.0.0")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !got.Equal(publishTime) {
+		t.Errorf("got %v, want %v", got, publishTime)
+	}
+}
+
+func TestClient_FallbackChain_AllFail(t *testing.T) {
+	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.NotFound(w, r)
+	}))
+	defer first.Close()
+
+	t.Setenv("GOPROXY", first.URL+",direct")
+	client := proxy.NewClient()
+	_, err := client.GetVersionTime(context.Background(), "github.com/nonexistent/mod", "v1.0.0")
+	if err == nil {
+		t.Fatal("expected error when all proxies fail")
 	}
 }
 
@@ -109,21 +228,5 @@ func TestResolveBaseURL(t *testing.T) {
 				t.Errorf("ResolveBaseURL() = %q, want %q", got, tt.wantBase)
 			}
 		})
-	}
-}
-
-func TestClient_GetVersionTime_ContextCanceled(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		time.Sleep(5 * time.Second)
-	}))
-	defer server.Close()
-
-	client := proxy.NewClient(proxy.WithBaseURL(server.URL))
-	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
-
-	_, err := client.GetVersionTime(ctx, "github.com/example/mod", "v1.0.0")
-	if err == nil {
-		t.Fatal("expected error for canceled context")
 	}
 }
