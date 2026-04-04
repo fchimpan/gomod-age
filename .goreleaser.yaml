@@ -1,7 +1,7 @@
 version: 2
 
 builds:
-  - main: ./cmd/gomod-age
+  - main: .
     binary: gomod-age
     env:
       - CGO_ENABLED=0

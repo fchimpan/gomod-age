@@ -5,7 +5,7 @@ A CI gate that checks whether Go module dependencies have been published long en
 ## Install
 
 ```bash
-go install github.com/fchimpan/gomod-age/cmd/gomod-age@latest
+go install github.com/fchimpan/gomod-age@latest
 ```
 
 ## Usage
@@ -70,7 +70,7 @@ Allow entries match exact module@version. When the version changes, the age chec
 - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
   with:
     go-version-file: go.mod
-- run: go install github.com/fchimpan/gomod-age/cmd/gomod-age@latest
+- run: go install github.com/fchimpan/gomod-age@latest
 - run: gomod-age --base origin/${{ github.base_ref }}
 ```
 
