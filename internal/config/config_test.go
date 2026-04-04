@@ -11,8 +11,8 @@ func TestLoadFile(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".gomod-age.yaml")
 	os.WriteFile(path, []byte(`
-min-age: 7d
-include-indirect: true
+age: 7d
+indirect: true
 ignore:
   - "github.com/my-org/*"
 json: true
@@ -84,7 +84,7 @@ func TestLoadFile_InvalidYAML(t *testing.T) {
 func TestLoadFile_InvalidMinAge(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, ".gomod-age.yaml")
-	os.WriteFile(path, []byte(`min-age: abc`), 0644)
+	os.WriteFile(path, []byte(`age: abc`), 0644)
 
 	_, err := LoadFile(path)
 	if err == nil {

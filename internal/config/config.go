@@ -23,8 +23,8 @@ type AllowEntry struct {
 // Config holds all configuration for gomod-age.
 type Config struct {
 	MinAge          time.Duration `yaml:"-"`
-	MinAgeRaw       string        `yaml:"min-age,omitempty"`
-	IncludeIndirect bool          `yaml:"include-indirect,omitempty"`
+	MinAgeRaw       string        `yaml:"age,omitempty"`
+	IncludeIndirect bool          `yaml:"indirect,omitempty"`
 	Ignore          []string      `yaml:"ignore,omitempty"`
 	JSON            bool          `yaml:"json,omitempty"`
 	Concurrency     int           `yaml:"concurrency,omitempty"`

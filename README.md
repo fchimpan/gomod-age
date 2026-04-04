@@ -15,16 +15,19 @@ go install github.com/fchimpan/gomod-age@latest
 gomod-age
 
 # Specify base branch
-gomod-age --base origin/main
+gomod-age -base origin/main
 
 # Check all dependencies
-gomod-age --all
+gomod-age -all
 
 # Custom threshold (default: 3d)
-gomod-age --min-age 7d
+gomod-age -age 7d
+
+# Include indirect dependencies
+gomod-age -indirect
 
 # JSON output
-gomod-age --json
+gomod-age -json
 ```
 
 Exit codes: `0` pass, `1` violations found, `2` tool error.
@@ -33,13 +36,13 @@ Exit codes: `0` pass, `1` violations found, `2` tool error.
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--base` | auto-detect | Git ref to diff `go.mod` against |
-| `--all` | `false` | Check all dependencies |
-| `--min-age` | `3d` | Minimum release age (`3d`, `72h`) |
-| `--include-indirect` | `false` | Include indirect dependencies |
-| `--ignore` | | Comma-separated glob patterns (same syntax as `GOPRIVATE`) |
-| `--json` | `false` | Output in JSON format |
-| `--config` | `.gomod-age.yaml` | Config file path |
+| `-base` | auto-detect | Git ref to diff `go.mod` against |
+| `-all` | `false` | Check all dependencies |
+| `-age` | `3d` | Minimum release age (`3d`, `72h`) |
+| `-indirect` | `false` | Include indirect dependencies |
+| `-ignore` | | Comma-separated glob patterns (same syntax as `GOPRIVATE`) |
+| `-json` | `false` | Output in JSON format |
+| `-config` | `.gomod-age.yaml` | Config file path |
 
 `GOPRIVATE` is automatically added to the ignore list. `GOPROXY` is respected.
 
@@ -48,7 +51,7 @@ Exit codes: `0` pass, `1` violations found, `2` tool error.
 `.gomod-age.yaml`:
 
 ```yaml
-min-age: 7d
+age: 7d
 ignore:
   - "github.com/my-org/*"
 allow:
@@ -71,7 +74,7 @@ Allow entries match exact module@version. When the version changes, the age chec
   with:
     go-version-file: go.mod
 - run: go install github.com/fchimpan/gomod-age@latest
-- run: gomod-age --base origin/${{ github.base_ref }}
+- run: gomod-age -base origin/${{ github.base_ref }}
 ```
 
 ## License

@@ -40,8 +40,8 @@ func run(args []string) int {
 	)
 
 	fs.StringVar(&configPath, "config", ".gomod-age.yaml", "path to config file")
-	fs.StringVar(&minAgeStr, "min-age", "", "minimum release age (e.g., 3d, 72h)")
-	fs.BoolVar(&includeIndirect, "include-indirect", false, "include indirect dependencies")
+	fs.StringVar(&minAgeStr, "age", "", "minimum release age (e.g., 3d, 72h)")
+	fs.BoolVar(&includeIndirect, "indirect", false, "include indirect dependencies")
 	fs.StringVar(&ignoreStr, "ignore", "", "comma-separated module patterns to ignore (GOPRIVATE-style)")
 	fs.BoolVar(&jsonOutput, "json", false, "output in JSON format")
 	fs.IntVar(&concurrency, "concurrency", 0, "number of concurrent proxy queries")
