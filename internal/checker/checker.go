@@ -136,6 +136,12 @@ func Check(ctx context.Context, modules []resolver.Module, proxy ProxyClient, cf
 				return
 			}
 
+			if publishTime.IsZero() {
+				mr.Reason = fmt.Sprintf("proxy returned no publish time for %s@%s", checkPath, checkVersion)
+				results[i] = indexedResult{index: i, result: mr, kind: "error"}
+				return
+			}
+
 			mr.PublishTime = publishTime
 			age := now.Sub(publishTime)
 			mr.Age = JSONDuration(age)

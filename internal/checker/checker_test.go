@@ -275,3 +275,35 @@ func TestCheck_AllowList_DifferentVersion(t *testing.T) {
 		t.Errorf("got %d violations, want 1 (different version not allowed)", len(results.Violations))
 	}
 }
+
+func TestCheck_ZeroPublishTime(t *testing.T) {
+	now := time.Date(2024, 6, 10, 0, 0, 0, 0, time.UTC)
+	proxy := &mockProxy{
+		times: map[string]time.Time{
+			// zero time (proxy returned no Time field)
+			"buf.build/gen/go/example/mod@v1.0.0": {},
+		},
+	}
+
+	modules := []resolver.Module{
+		{Path: "buf.build/gen/go/example/mod", Version: "v1.0.0"},
+	}
+
+	results, err := checker.Check(context.Background(), modules, proxy, checker.Config{
+		MinAge:      3 * 24 * time.Hour,
+		Concurrency: 1,
+		Now:         now,
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(results.Passed) != 0 {
+		t.Errorf("got %d passed, want 0 (zero time should not pass)", len(results.Passed))
+	}
+	if len(results.Errors) != 1 {
+		t.Fatalf("got %d errors, want 1", len(results.Errors))
+	}
+	if results.Errors[0].Reason == "" {
+		t.Error("expected non-empty error reason")
+	}
+}
