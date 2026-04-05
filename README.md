@@ -49,24 +49,28 @@ Proxy errors always exit `2`, even if some modules have violations.
 | `-indirect` | `false` | Include indirect dependencies |
 | `-ignore` | | Comma-separated glob patterns (same syntax as `GOPRIVATE`). Appended to config file ignore list. |
 | `-json` | `false` | Output in JSON format |
-| `-config` | `.gomod-age.yaml` | Config file path |
+| `-config` | `.gomod-age.json` | Config file path |
 | `-concurrency` | `10` | Number of concurrent proxy queries |
 
 `GOPRIVATE` is automatically added to the ignore list. `GOPROXY` fallback chain is respected (comma = 404/410 fallthrough, pipe = any error fallthrough).
 
 ## Config file
 
-`.gomod-age.yaml`:
+`.gomod-age.json`:
 
-```yaml
-age: 7d
-indirect: true
-ignore:
-  - "github.com/my-org/*"
-allow:
-  - module: github.com/new-lib/foo
-    version: v1.2.0
-    reason: "reviewed in PR #42"
+```json
+{
+  "age": "7d",
+  "indirect": true,
+  "ignore": ["github.com/my-org/*"],
+  "allow": [
+    {
+      "module": "github.com/new-lib/foo",
+      "version": "v1.2.0",
+      "reason": "reviewed in PR #42"
+    }
+  ]
+}
 ```
 
 The `-ignore` flag appends to this list (does not replace it).

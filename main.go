@@ -38,7 +38,7 @@ func run(args []string) int {
 		baseRef         string
 	)
 
-	fs.StringVar(&configPath, "config", ".gomod-age.yaml", "path to config file")
+	fs.StringVar(&configPath, "config", ".gomod-age.json", "path to config file")
 	fs.StringVar(&minAgeStr, "age", "", "minimum release age (e.g., 3d, 72h)")
 	fs.BoolVar(&includeIndirect, "indirect", false, "include indirect dependencies")
 	fs.StringVar(&ignoreStr, "ignore", "", "comma-separated module patterns to ignore (GOPRIVATE-style)")
