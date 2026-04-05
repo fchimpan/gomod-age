@@ -9,22 +9,18 @@ import (
 
 func TestLoadFile(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, ".gomod-age.yaml")
-	os.WriteFile(path, []byte(`
-age: 7d
-indirect: true
-ignore:
-  - "github.com/my-org/*"
-json: true
-concurrency: 5
-allow:
-  - module: github.com/new-lib/foo
-    version: v1.2.0
-    reason: "reviewed in PR #42"
-  - module: github.com/other/bar
-    version: v0.9.0
-    reason: "team-approved"
-`), 0644)
+	path := filepath.Join(dir, ".gomod-age.json")
+	os.WriteFile(path, []byte(`{
+  "age": "7d",
+  "indirect": true,
+  "ignore": ["github.com/my-org/*"],
+  "json": true,
+  "concurrency": 5,
+  "allow": [
+    {"module": "github.com/new-lib/foo", "version": "v1.2.0", "reason": "reviewed in PR #42"},
+    {"module": "github.com/other/bar", "version": "v0.9.0", "reason": "team-approved"}
+  ]
+}`), 0644)
 
 	cfg, err := LoadFile(path)
 	if err != nil {
@@ -61,7 +57,7 @@ allow:
 }
 
 func TestLoadFile_NotFound(t *testing.T) {
-	cfg, err := LoadFile("/nonexistent/.gomod-age.yaml")
+	cfg, err := LoadFile("/nonexistent/.gomod-age.json")
 	if err != nil {
 		t.Fatalf("missing file should not error: %v", err)
 	}
@@ -70,21 +66,21 @@ func TestLoadFile_NotFound(t *testing.T) {
 	}
 }
 
-func TestLoadFile_InvalidYAML(t *testing.T) {
+func TestLoadFile_InvalidJSON(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, ".gomod-age.yaml")
+	path := filepath.Join(dir, ".gomod-age.json")
 	os.WriteFile(path, []byte(`{invalid`), 0644)
 
 	_, err := LoadFile(path)
 	if err == nil {
-		t.Fatal("expected error for invalid YAML")
+		t.Fatal("expected error for invalid JSON")
 	}
 }
 
 func TestLoadFile_InvalidMinAge(t *testing.T) {
 	dir := t.TempDir()
-	path := filepath.Join(dir, ".gomod-age.yaml")
-	os.WriteFile(path, []byte(`age: abc`), 0644)
+	path := filepath.Join(dir, ".gomod-age.json")
+	os.WriteFile(path, []byte(`{"age": "abc"}`), 0644)
 
 	_, err := LoadFile(path)
 	if err == nil {

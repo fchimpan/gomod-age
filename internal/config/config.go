@@ -9,29 +9,29 @@ import (
 	"strings"
 	"time"
 
-	"gopkg.in/yaml.v3"
+	"encoding/json"
 )
 
 // AllowEntry represents a module@version that is explicitly allowed
 // to bypass the minimum age check.
 type AllowEntry struct {
-	Module  string `yaml:"module"`
-	Version string `yaml:"version"`
-	Reason  string `yaml:"reason,omitempty"`
+	Module  string `json:"module"`
+	Version string `json:"version"`
+	Reason  string `json:"reason,omitempty"`
 }
 
 // Config holds all configuration for gomod-age.
 type Config struct {
-	MinAge          time.Duration `yaml:"-"`
-	MinAgeRaw       string        `yaml:"age,omitempty"`
-	IncludeIndirect bool          `yaml:"indirect,omitempty"`
-	Ignore          []string      `yaml:"ignore,omitempty"`
-	JSON            bool          `yaml:"json,omitempty"`
-	Concurrency     int           `yaml:"concurrency,omitempty"`
-	Allow           []AllowEntry  `yaml:"allow,omitempty"`
+	MinAge          time.Duration `json:"-"`
+	MinAgeRaw       string        `json:"age,omitempty"`
+	IncludeIndirect bool          `json:"indirect,omitempty"`
+	Ignore          []string      `json:"ignore,omitempty"`
+	JSON            bool          `json:"json,omitempty"`
+	Concurrency     int           `json:"concurrency,omitempty"`
+	Allow           []AllowEntry  `json:"allow,omitempty"`
 }
 
-// LoadFile loads configuration from a YAML file.
+// LoadFile loads configuration from a JSON file.
 // If the file does not exist, it returns a zero-value Config without error.
 func LoadFile(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
@@ -43,7 +43,7 @@ func LoadFile(path string) (*Config, error) {
 	}
 
 	var cfg Config
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
+	if err := json.Unmarshal(data, &cfg); err != nil {
 		return nil, fmt.Errorf("parsing config: %w", err)
 	}
 
